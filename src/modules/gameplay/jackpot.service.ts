@@ -7,6 +7,8 @@ import type { Jackpot } from "@/libs/database/schema";
 import { jackpotGroupEnum } from "@/libs/database/schema";
 import { configurationManager } from "@/shared/config";
 
+export type JackpotGroup = (typeof jackpotGroupEnum.enumValues)[number];
+
 // export type JackpotGroup = 'minor' | 'major' | 'mega';
 
 export interface JackpotConfig {
@@ -28,7 +30,7 @@ export interface JackpotConfig {
 }
 
 export interface JackpotPool {
-  group: (typeof jackpotGroupEnum.enumValues)[number];
+  group: JackpotGroup;
   currentAmount: number;
   totalContributions: number;
   totalWins: number;
@@ -48,7 +50,7 @@ export interface JackpotContribution {
 }
 
 export interface JackpotWin {
-  group: (typeof jackpotGroupEnum.enumValues)[number];
+  group: JackpotGroup;
   gameId: string;
   userId: string;
   winAmount: number;
@@ -81,8 +83,7 @@ const DEFAULT_JACKPOT_CONFIG: JackpotConfig = {
  * For now, using simple in-memory storage with file persistence potential
  */
 class JackpotManager {
-  private pools: Map<(
-    (typeof jackpotGroupEnum.enumValues)[number]), JackpotPool> = new Map();
+  private pools: Map<JackpotGroup, JackpotPool> = new Map();
   private contributions: JackpotContribution[] = [];
   private config: JackpotConfig;
 
@@ -132,9 +133,8 @@ class JackpotManager {
 
     // Reset pools with new seed amounts if changed
     for (const [group, pool] of this.pools) {
-      const groupKey = group as (typeof jackpotGroupEnum.enumValues)[number];
-      if (newConfig[groupKey]?.seedAmount !== undefined) {
-        const seedAmount = newConfig[groupKey]?.seedAmount;
+      if (newConfig[group]?.seedAmount !== undefined) {
+        const seedAmount = newConfig[group]?.seedAmount;
         if (seedAmount !== undefined) {
           pool.currentAmount = seedAmount;
         }
@@ -145,7 +145,7 @@ class JackpotManager {
   /**
    * Get current jackpot pool for a group
    */
-  getPool(group: (typeof jackpotGroupEnum.enumValues)[number]): JackpotPool {
+  getPool(group: JackpotGroup): JackpotPool {
     const pool = this.pools.get(group);
     if (!pool) {
       throw new Error(`Jackpot pool not found for group: ${group}`);
@@ -156,7 +156,7 @@ class JackpotManager {
   /**
    * Get all jackpot pools
    */
-  getAllPools(): Record<(typeof jackpotGroupEnum.enumValues)[number], JackpotPool> {
+  getAllPools(): Record<JackpotGroup, JackpotPool> {
     return {
       minor: this.getPool("minor"),
       major: this.getPool("major"),
@@ -171,7 +171,7 @@ class JackpotManager {
     gameId: string,
     wagerAmount: number
   ): {
-    contributions: Record<Jackpot, number>;
+    contributions: Record<JackpotGroup, number>;
     totalContribution: number;
   } {
     // Determine which jackpot group(s) this game contributes to
@@ -184,7 +184,7 @@ class JackpotManager {
       };
     }
 
-    const contributions: Record<Jackpot, number> = {
+    const contributions: Record<JackpotGroup, number> = {
       minor: 0,
       major: 0,
       mega: 0,
@@ -236,7 +236,7 @@ class JackpotManager {
    * Process jackpot win
    */
   processWin(
-    group: Jackpot,
+    group: JackpotGroup,
     gameId: string,
     userId: string,
     winAmount?: number
@@ -281,7 +281,7 @@ class JackpotManager {
   /**
    * Get jackpot groups for a specific game (admin-configurable)
    */
-  private getGameJackpotGroups(_gameId: string): Jackpot[] {
+  getGameJackpotGroups(_gameId: string): JackpotGroup[] {
     // This should be configurable per game by admin
     // For now, using a simple mapping based on game type/category
     // In production, this should come from a game_jackpot_groups table
@@ -297,7 +297,7 @@ class JackpotManager {
   private logContribution(
     gameId: string,
     wagerAmount: number,
-    contributions: Record<Jackpot, number>
+    contributions: Record<JackpotGroup, number>
   ) {
     const contribution: JackpotContribution = {
       gameId,
@@ -318,7 +318,7 @@ class JackpotManager {
    * Log jackpot win for tracking
    */
   private logWin(
-    group: Jackpot,
+    group: JackpotGroup,
     gameId: string,
     userId: string,
     amount: number
@@ -349,7 +349,7 @@ class JackpotManager {
    * Get statistics for all jackpot groups
    */
   getStatistics(): {
-    pools: Record<Jackpot, JackpotPool>;
+    pools: Record<JackpotGroup, JackpotPool>;
     totalContributions: number;
     totalWins: number;
     totalGamesContributing: number;
@@ -387,7 +387,7 @@ export async function processJackpotContribution(
   gameId: string,
   wagerAmount: number
 ): Promise<{
-  contributions: Record<Jackpot, number>;
+  contributions: Record<JackpotGroup, number>;
   totalContribution: number;
 }> {
   return jackpotManager.contribute(gameId, wagerAmount);
@@ -397,7 +397,7 @@ export async function processJackpotContribution(
  * Process jackpot win
  */
 export async function processJackpotWin(
-  group: Jackpot,
+  group: JackpotGroup,
   gameId: string,
   userId: string,
   winAmount?: number
@@ -408,14 +408,14 @@ export async function processJackpotWin(
 /**
  * Get current jackpot pools
  */
-export async function getJackpotPools(): Promise<Record<Jackpot, JackpotPool>> {
+export async function getJackpotPools(): Promise<Record<JackpotGroup, JackpotPool>> {
   return jackpotManager.getAllPools();
 }
 
 /**
  * Get jackpot pool for specific group
  */
-export async function getJackpotPool(group: Jackpot): Promise<JackpotPool> {
+export async function getJackpotPool(group: JackpotGroup): Promise<JackpotPool> {
   return jackpotManager.getPool(group);
 }
 
@@ -439,7 +439,7 @@ export async function getJackpotStatistics() {
  * Check if game contributes to any jackpot
  */
 export async function doesGameHaveJackpot(gameId: string): Promise<boolean> {
-  const groups = (jackpotManager as any).getGameJackpotGroups(gameId);
+  const groups = jackpotManager.getGameJackpotGroups(gameId);
   return groups.length > 0;
 }
 
@@ -448,8 +448,8 @@ export async function doesGameHaveJackpot(gameId: string): Promise<boolean> {
  */
 export async function getGameContributionRate(
   gameId: string,
-  group: Jackpot
+  group: JackpotGroup
 ): Promise<number> {
-  const groups = (jackpotManager as any).getGameJackpotGroups(gameId);
+  const groups = jackpotManager.getGameJackpotGroups(gameId);
   return groups.includes(group) ? jackpotManager.getConfig()[group].rate : 0;
 }

@@ -8,7 +8,11 @@ import cuid2, { createId } from "@paralleldrive/cuid2";
 import { db } from "@/libs/database/db";
 import { gameSessionTable, userTable } from "@/libs/database/schema";
 import { type BetRequest, processBet } from "./bet-orchestration.service";
-import { initiateDeposit, PaymentMethod, processDepositConfirmation } from "./deposit.service";
+import {
+  initiateDeposit,
+  PaymentMethod,
+  processDepositConfirmation,
+} from "./deposit.service";
 
 interface BotConfig {
   betInterval: number; // in milliseconds
@@ -72,22 +76,23 @@ class BotService {
       if (!user) {
         // Create bot user through auth system
         console.log("Creating bot user...");
-        
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email: botEmail,
-          password: botPassword,
-          options: {
-            data: {
-              username: botUsername,
-              name: "AutomatedBot",
-            }
-          }
-        });
+
+        const { data: signUpData, error: signUpError } =
+          await supabase.auth.signUp({
+            email: botEmail,
+            password: botPassword,
+            options: {
+              data: {
+                username: botUsername,
+                name: "AutomatedBot",
+              },
+            },
+          });
 
         if (signUpError || !signUpData.user) {
           throw new Error(`Failed to create bot user: ${signUpError?.message}`);
         }
-        
+
         // Query the user from the database to get the full record
         user = await db.query.userTable.findFirst({
           where: eq(userTable.id, signUpData.user.id),
@@ -135,7 +140,8 @@ class BotService {
         gameName: this.gameName,
         gameId: this.gameId,
         expiredAt: new Date(
-          new Date().getTime() + randNumber({ min: 60000, max: 3600000 })
+          new Date().getTime() +
+            randNumber({ min: 60000, max: 3600000 }).toISOString()
         ),
       };
 
@@ -152,10 +158,11 @@ class BotService {
       }
 
       // Fix: Single sign-in call using Supabase
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: botEmail,
-        password: botPassword,
-      });
+      const { data: signInData, error: signInError } =
+        await supabase.auth.signInWithPassword({
+          email: botEmail,
+          password: botPassword,
+        });
 
       if (signInError || !signInData.session) {
         throw new Error(`Failed to sign in bot user: ${signInError?.message}`);

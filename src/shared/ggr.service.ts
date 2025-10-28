@@ -1,93 +1,93 @@
-// import { nanoid } from "nanoid";
-// import db from "../database";
-// import { affiliateLogs, commissions, players } from "../database/schema";
-// import { and, count, desc, eq, gte, lte } from "drizzle-orm";
-// import { configurationManager } from "@/config/config";
+import { nanoid } from "nanoid";
+import { db } from "@/libs/database/db";
+import { affiliateLogTable, userTable } from "@/libs/database/schema";
+import { and, eq } from "drizzle-orm";
+import { configurationManager } from "@/config/config";
 
-// /**
-//  * GGR and affiliate logging system for weekly commission calculations
-//  * Tracks Gross Gaming Revenue and calculates affiliate commissions
-//  */
+/**
+ * GGR and affiliate logging system for weekly commission calculations
+ * Tracks Gross Gaming Revenue and calculates affiliate commissions
+ */
 
-// export interface GGRContribution {
-//   betId: string;
-//   userId: string;
-//   affiliateName?: string;
-//   operatorId: string;
-//   gameId: string;
-//   wagerAmount: number; // Amount in cents
-//   winAmount: number; // Amount in cents
-//   ggrAmount: number; // Wager - Win (can be negative)
-//   timestamp: Date;
-//   currency: string;
-// }
+export interface GGRContribution {
+  betId: string;
+  userId: string;
+  affiliateName?: string;
+  operatorId: string;
+  gameId: string;
+  wagerAmount: number; // Amount in cents
+  winAmount: number; // Amount in cents
+  ggrAmount: number; // Wager - Win (can be negative)
+  timestamp: Date;
+  currency: string;
+}
 
-// export interface WeeklyGGR {
-//   affiliateId: string;
-//   weekStart: Date;
-//   weekEnd: Date;
-//   totalGGR: number;
-//   totalWagers: number;
-//   totalWins: number;
-//   commissionRate: number;
-//   commissionAmount: number;
-//   paidOut: boolean;
-//   payoutDate?: Date;
-// }
+export interface WeeklyGGR {
+  affiliateId: string;
+  weekStart: Date;
+  weekEnd: Date;
+  totalGGR: number;
+  totalWagers: number;
+  totalWins: number;
+  commissionRate: number;
+  commissionAmount: number;
+  paidOut: boolean;
+  payoutDate?: Date;
+}
 
-// export interface AffiliateEarnings {
-//   affiliateId: string;
-//   totalEarnings: number;
-//   paidEarnings: number;
-//   pendingEarnings: number;
-//   lastPayoutDate?: Date;
-//   nextPayoutDate?: Date;
-// }
+export interface AffiliateEarnings {
+  affiliateId: string;
+  totalEarnings: number;
+  paidEarnings: number;
+  pendingEarnings: number;
+  lastPayoutDate?: Date;
+  nextPayoutDate?: Date;
+}
 
-// /**
-//  * Log GGR contribution from a bet
-//  */
-// export async function logGGRContribution(
-//   contribution: Omit<GGRContribution, "ggrAmount" | "timestamp">
-// ): Promise<{
-//   success: boolean;
-//   ggrAmount: number;
-//   error?: string;
-// }> {
-//   try {
-//     const ggrAmount = contribution.wagerAmount - contribution.winAmount;
+/**
+ * Log GGR contribution from a bet
+ */
+export async function logGGRContribution(
+  contribution: Omit<GGRContribution, "ggrAmount" | "timestamp">
+): Promise<{
+  success: boolean;
+  ggrAmount: number;
+  error?: string;
+}> {
+  try {
+    const ggrAmount = contribution.wagerAmount - contribution.winAmount;
 
-//     const ggrLog: GGRContribution = {
-//       ...contribution,
-//       ggrAmount,
-//       timestamp: new Date(),
-//     };
+    const ggrLog: GGRContribution = {
+      ...contribution,
+      ggrAmount,
+      timestamp: new Date(),
+    };
 
-//     // In production, this would be stored in a ggr_contributions table
-//     // For now, logging to console and storing in affiliate logs if applicable
+    // In production, this would be stored in a ggr_contributions table
+    // For now, logging to console and storing in affiliate logs if applicable
 
-//     // If user has an affiliate, log to affiliate logs for commission calculation
-//     if (contribution.affiliateName) {
-//       await logAffiliateContribution(
-//         contribution.affiliateName,
-//         contribution,
-//         ggrAmount
-//       );
-//     }
+    // If user has an affiliate, log to affiliate logs for commission calculation
+    if (contribution.affiliateName) {
+      await logAffiliateContribution(
+        contribution.affiliateName,
+        contribution,
+        ggrAmount
+      );
+    }
 
-//     return {
-//       success: true,
-//       ggrAmount,
-//     };
-//   } catch (error) {
-//     console.error("GGR logging failed:", error);
-//     return {
-//       success: false,
-//       ggrAmount: 0,
-//       error: error instanceof Error ? error.message : "Unknown error",
-//     };
-//   }
-// }
+    return {
+      success: true,
+      ggrAmount,
+    };
+  } catch (error) {
+    console.error("GGR logging failed:", error);
+    return {
+      success: false,
+      ggrAmount: 0,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
 
 // /**
 //  * Log contribution to affiliate for commission tracking

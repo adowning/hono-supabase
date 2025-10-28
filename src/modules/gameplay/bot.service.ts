@@ -134,7 +134,7 @@ class BotService {
         status: "ACTIVE",
         gameName: this.gameName,
         gameId: this.gameId,
-        expiredTime: new Date(
+        expiredAt: new Date(
           new Date().getTime() + randNumber({ min: 60000, max: 3600000 })
         ),
       };

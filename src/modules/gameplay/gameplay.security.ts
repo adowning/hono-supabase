@@ -148,7 +148,7 @@ async function checkRecentActivity(userId: string): Promise<{
       where: and(
         eq(withdrawalTable.userId, userId),
         eq(withdrawalTable.status, "COMPLETED"),
-        gte(withdrawalTable.createdAt, last24h)
+        gte(withdrawalTable.createdAt, last24h.toISOString())
       ),
     })) as Withdrawal[];
 
@@ -349,7 +349,7 @@ async function checkWithdrawalVelocity(
     where: and(
       eq(withdrawalTable.userId, userId),
       eq(withdrawalTable.status, "COMPLETED"),
-      gte(withdrawalTable.createdAt, timeWindow)
+      gte(withdrawalTable.createdAt, timeWindow.toISOString())
     ),
   });
 

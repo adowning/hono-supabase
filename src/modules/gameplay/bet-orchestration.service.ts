@@ -400,7 +400,7 @@ export async function processBet(
       wagerAmount: betRequest.wagerAmount,
       winAmount: gameOutcome.winAmount,
       currency: "USD",
-    }).catch((error) => {
+    }).catch((error: any) => {
       console.error(
         "GGR contribution logging failed, continuing with zero GGR:",
         error
@@ -725,7 +725,7 @@ async function checkJackpotService(): Promise<boolean> {
     // Check that all expected jackpot groups exist
     const requiredGroups = ["minor", "major", "mega"];
     for (const group of requiredGroups) {
-      if (!pools[group as unknown as keyof typeof pools]) {
+      if (!pools[group as keyof typeof pools]) {
         return false;
       }
     }

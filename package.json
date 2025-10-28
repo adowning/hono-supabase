@@ -27,6 +27,7 @@
     "test:ui": "vitest --ui"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.1.0",
     "@hono/node-server": "^1.19.5",
     "@hono/sentry": "^1.2.2",
     "@hono/swagger-ui": "^0.5.2",

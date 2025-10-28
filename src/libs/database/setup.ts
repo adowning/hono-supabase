@@ -1,9 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { count } from "console";
 import { randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
-import { operatorTable, userTable } from "./schema";
+import { gameTable, operatorTable, userTable } from "./schema";
+import { faker } from "@faker-js/faker";
+import { assert } from "console";
+
 const supabaseUrl = "https://crqbazcsrncvbnapuxcp.supabase.co";
 const supabaseKey =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNycWJhemNzcm5jdmJuYXB1eGNwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEzMDk1MDYsImV4cCI6MjA3Njg4NTUwNn0.AQdRVvPqeK8l8NtTwhZhXKnjPIIcv_4dRU-bSZkVPs8";
@@ -41,7 +45,32 @@ async function setupAuth() {
     return false;
   }
 }
+export const seedGames = async () => {
+  const games = [
+    {
+      id: "cfc-crash",
+      name: "CFC Crash",
+      provider: "house",
+      category: "crash",
+      bannerUrl:
+        "https://crqbazcsrncvbnapuxcp.supabase.co/storage/v1/object/public/game-assets/cfc-crash.webp",
+      tags: ["trending", "new", "hot"],
+    },
+    {
+      id: "pragmatic-gates-of-olympus",
+      name: "Gates of Olympus",
+      provider: "pragmatic",
+      category: "slots",
+      bannerUrl:
+        "https://crqbazcsrncvbnapuxcp.supabase.co/storage/v1/object/public/game-assets/gates-of-olympus.webp",
+      tags: ["popular", "slots"],
+    },
+  ];
 
+  for (const game of games) {
+    await db.insert(gameTable).values(game).onConflictDoNothing();
+  }
+};
 async function setupOperators() {
   try {
     const existingOperator = await db.query.operatorTable.findFirst({
@@ -145,7 +174,7 @@ export const setupAccounts = async () => {
     }
   } catch (error: unknown) {
     // Account might already exist, try to get existing user
-    const existingUser = await db.query.users.findFirst({
+    const existingUser = await db.query.userTable.findFirst({
       where: eq(userTable.username, adminName),
     });
 
@@ -188,12 +217,10 @@ const setupUsers = async () => {
 
     // Create 10 users
     for (let i = 0; i < 10; i++) {
-      const email = randEmail();
-      const name = randUserName({ withAccents: false })
-        .replaceAll("-", "")
-        .replaceAll("_", "");
+      const email = faker.internet.email();
+      const name = faker.internet.userName();
       const password = generateRandomPassword();
-      const createdAt = randRecentDate({ days: 60 });
+      const createdAt = faker.date.recent({ days: 60 });
 
       try {
         // Create user using Better Auth
@@ -235,7 +262,7 @@ const setupUsers = async () => {
             // Bypass email verification
             await db
               .update(userTable)
-              .set({ emailVerified: true })
+              .set({ banned: false })
               .where(eq(userTable.id, userRecord.id));
 
             // Check if we should assign affiliate roles (if < 3 total)
